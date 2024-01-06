@@ -26,18 +26,26 @@ limiter = Limiter(get_remote_address,
                   key_prefix="zapps:limit")
 
 
-def send_notify(channel: str, data: str, title: str = "", tags: list[str] = None):
+def send_notify2(title: str = "", body: str = "", click_url: str = "", urls: dict[str, str] = None, tags: list[str] = None):
     if tags is None:
         tags = []
+    if urls is None:
+        urls = {}
+
+    actions = []
+    for name, url in urls.items():
+        actions.append({"action": "view", "label": name, "url": url})
 
     try:
-        requests.post(f"http://ntfy.vpn/{channel}",
-                      data=data.encode("utf8"),
-                      headers={
-                          "Title": title,
-                          "Tags": ",".join(tags),
-                          "Markdown": "yes"
-                      })
-    except requests.RequestException:
-        pass
-
+        result = requests.post("http://ntfy.vpn",
+                               data=json.dumps({
+                                   "topic": "root",
+                                   "message": body,
+                                   "title": title,
+                                   "click": click_url,
+                                   "tags": tags,
+                                   "actions": actions
+                               }))
+        _send_log.info(result.text)
+    except Exception:
+        _send_log.exception(f"Failed")

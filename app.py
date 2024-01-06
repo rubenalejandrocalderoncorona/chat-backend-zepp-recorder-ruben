@@ -1,9 +1,7 @@
 import json
-import logging
 import uuid
-from logging.handlers import RotatingFileHandler
 
-from flask import Flask, request, redirect, render_template
+from flask import Flask, request, render_template
 
 from utils import limiter, rdb, statistics
 from utils.time_based_auth import with_authorization

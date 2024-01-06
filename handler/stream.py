@@ -4,13 +4,15 @@ from logging.handlers import RotatingFileHandler
 
 import requests
 
-from utils import secrets, rdb, send_notify
+from utils import secrets, rdb, send_notify2
 
 _log = logging.getLogger("gpt_network_log")
 _log.setLevel(logging.DEBUG)
 _log.addHandler(RotatingFileHandler("data/gpt_network.log",
                                     maxBytes=1048576,
                                     backupCount=10))
+
+
 # _log.disabled = True
 
 
@@ -59,9 +61,9 @@ def openai_stream_post(url, body=None):
         if responds.status_code == 429:
             error_body = responds.json()
             if 'error' in error_body and error_body['error']['type'] in ["insufficient_quota", "account_deactivated"]:
-                send_notify("gpt", f"{token[0:8]}...",
-                            title="ZeppGPT key expired",
-                            tags=["warning"])
+                send_notify2(title=f"Ai Chat: one of keys was expired",
+                             body=f"{token[0:8]}...",
+                             tags=["warning"])
                 rdb.set(f"zapps:gpt:rate_limit_reached:{token}", 1)
                 rdb.expire(f"zapps:gpt:rate_limit_reached:{token}", 24 * 3600)
                 continue

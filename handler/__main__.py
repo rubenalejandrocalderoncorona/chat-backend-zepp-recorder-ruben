@@ -3,8 +3,11 @@ import logging
 import os
 import signal
 import threading
+import time
 import traceback
 from logging.handlers import RotatingFileHandler
+
+import redis.exceptions
 
 from handler.stream import openai_stream_post
 from utils import rdb, secrets, statistics
@@ -130,7 +133,12 @@ def _handle_gpt_message(context_id):
 def _gpt_handler_loop():
     print(f"Starting handler thread {threading.current_thread().name}...", flush=True)
     while True:
-        _, context_id = rdb.blpop("zapps:gpt:queue")
+        try:
+            _, context_id = rdb.blpop("zapps:gpt:queue")
+        except redis.exceptions.ConnectionError:
+            _crash_log.info(f"Can't connect to redis, sleep for 5s and retry...")
+            time.sleep(5)
+            continue
 
         # noinspection PyBroadException
         try:

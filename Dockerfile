@@ -1,4 +1,4 @@
-FROM python:3.11
+FROM python:3.11-alpine
 
 WORKDIR /app
 
@@ -8,4 +8,4 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 COPY . /app/
 
-CMD ["bash", "/app/api.sh"]
+CMD ["sh", "/app/api.sh"]
