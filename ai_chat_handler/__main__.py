@@ -9,7 +9,7 @@ from logging.handlers import RotatingFileHandler
 
 import redis.exceptions
 
-from handler.stream import openai_stream_post
+from ai_chat_handler.stream import openai_stream_post
 from utils import rdb, secrets, statistics
 
 MAX_TOKEN_PER_MESSAGE = 600

@@ -19,7 +19,7 @@ services:
 
   handler:
     image: registry.vpn/ai-chat-backend
-    entrypoint: /app/handler.sh
+    entrypoint: python -m ai_chat_handler
     restart: always
     environment:
       - REDIS_HOST=redis

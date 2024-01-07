@@ -9,5 +9,6 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip3 install -r requirements.txt
 
 COPY . /app/
+ENV PYTHONPATH=/app
 
-CMD ["sh", "/app/api.sh"]
+CMD ["gunicorn", "-b", "0.0.0.0:80",  "--worker-class", "gevent", "ai_chat_backend:app"]
