@@ -46,6 +46,6 @@ def send_notify2(title: str = "", body: str = "", click_url: str = "", urls: dic
                                    "tags": tags,
                                    "actions": actions
                                }))
-        _send_log.info(result.text)
     except Exception:
-        _send_log.exception(f"Failed")
+        pass
+
