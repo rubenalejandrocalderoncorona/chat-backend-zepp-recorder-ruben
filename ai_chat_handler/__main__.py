@@ -39,7 +39,7 @@ def _do_streamed_handle(context_id):
     root = f"zapps:gpt:{context_id}"
 
     messages = _get_messages_stack(context_id)
-    if len(messages) == 0:
+    if messages is None or len(messages) == 0:
         return
 
     request_data = {
