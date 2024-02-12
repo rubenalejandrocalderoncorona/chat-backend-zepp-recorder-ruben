@@ -22,6 +22,10 @@ def post_message():
     body = dict(request.json)
     context_id = body.get("context_id", None)
 
+    # Validate
+    if "device" not in body:
+        return {"error": "Please, update application"}, 200
+
     # Ignore requests if server is overloaded
     if rdb.exists("zapps:gpt:queue_lock"):
         return {"error": "Server is overloaded, try again after ~10 minutes."}, 400
@@ -53,9 +57,6 @@ def post_message():
     rdb.expire(f"zapps:gpt:queue", 3600 * 2)
 
     # Handle account/device data
-    if "device" not in body:
-        return {"error": "Please, update application"}, 200
-
     device_id = body["device"]["id"]
     device_name = body["device"]["name"]
     account_usage = int(rdb.incr(f"zapps:gpt:account:{device_id}:usage"))

@@ -48,4 +48,3 @@ def send_notify2(title: str = "", body: str = "", click_url: str = "", urls: dic
                                }))
     except Exception:
         pass
-

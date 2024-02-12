@@ -11,6 +11,10 @@ def with_authorization(_func):
     key_arr = secrets["app_secret"]
 
     def _inner(*args, **kwargs):
+        if key_arr is None:
+            print("WARN: No authorization enabled")
+            return _func(*args, **kwargs)
+
         auth = request.headers.get("Authorization")
         if auth is None or "Token" not in auth:
             return {"error": "Please, update application"}, 401
