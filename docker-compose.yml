@@ -10,7 +10,7 @@ services:
 
   handler:
     image: registry.vpn/ai-chat-backend
-    entrypoint: python -m ai_chat_handler_async
+    entrypoint: python -m ai_chat_handler
     network_mode: host
     volumes:
       - ./data:/app/data

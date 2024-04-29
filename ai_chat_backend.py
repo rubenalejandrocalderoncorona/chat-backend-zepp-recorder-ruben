@@ -3,10 +3,12 @@ import uuid
 
 from flask import Flask, request, render_template
 
+from ai_chat import api_v2
 from utils import limiter, rdb, statistics
 from utils.time_based_auth import with_authorization
 
 app = Flask(__name__)
+app.register_blueprint(api_v2.blueprint, url_prefix="/api/v2")
 
 
 @app.route("/")
@@ -60,18 +62,13 @@ def post_message():
     device_id = body["device"]["id"]
     device_name = body["device"]["name"]
     account_usage = int(rdb.incr(f"zapps:gpt:account:{device_id}:usage"))
-    if account_usage == 1:
-        statistics.increase("ai_chat", "account_created",
-                            platform=statistics.zepp_uagent2platform(request.user_agent),
-                            country=statistics.cf_country(request.headers),
-                            device_name=device_name)
 
     # Drop statistics
-    statistics.increase("ai_chat", "usage",
-                        platform=statistics.zepp_uagent2platform(request.user_agent),
-                        country=statistics.cf_country(request.headers),
-                        app_version=13,
-                        device_name=device_name)
+    statistics.increase_split("ai_chat", "usage",
+                              app_version=13,
+                              platform=statistics.zepp_uagent2platform(request.user_agent),
+                              country=statistics.cf_country(request.headers),
+                              device_name=device_name)
 
     if rdb.llen(f"zapps:gpt:queue") > 40:
         server_message = {"role": "system", "content": "Note: current server load is very high, so handling of your "
@@ -100,4 +97,4 @@ def get_partial(context_id):
 
 
 if __name__ == '__main__':
-    app.run()
+    app.run(port=8000, host="0.0.0.0", debug=True)

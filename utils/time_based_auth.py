@@ -7,23 +7,32 @@ from flask import request
 from utils import secrets
 
 
-def with_authorization(_func):
+def _check_auth():
     key_arr = secrets["app_secret"]
+    auth = request.headers.get("Authorization")
+    if auth is None or "Token" not in auth:
+        return {"result": False, "error": "Please, update application."}, 401
 
+    try:
+        token = int(auth.split(" ")[1])
+        assert token == get_tba_token(key_arr)
+    except (ValueError, AssertionError):
+        return {"result": False, "error": "Validation failed, ensure that date and time are valid."}, 401
+
+
+def with_authorization(_func):
     def _inner(*args, **kwargs):
-        if key_arr is None:
-            print("WARN: No authorization enabled")
-            return _func(*args, **kwargs)
-
-        auth = request.headers.get("Authorization")
-        if auth is None or "Token" not in auth:
-            return {"error": "Please, update application"}, 401
-        try:
-            token = int(auth.split(" ")[1])
-            assert token == get_tba_token(key_arr)
-        except (ValueError, AssertionError):
-            return {"error": "Invalid auth token"}, 401
+        _check_auth()
         return _func(*args, **kwargs)
+    _inner.__name__ = _func.__name__
+    return _inner
+
+
+def with_authorization_async(_func):
+    async def _inner(*args, **kwargs):
+        _check_auth()
+        return await _func(*args, **kwargs)
+    _inner.__name__ = _func.__name__
     return _inner
 
 
