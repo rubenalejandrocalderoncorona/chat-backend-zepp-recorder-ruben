@@ -16,12 +16,12 @@ def increase_split(app, action, **kwargs):
 
 async def increase_split_async(app, action, **kwargs):
     # Global
-    redis_key = f"prometheus:app_{app}_{action}"
+    redis_key = f"prometheus:app_{app}_{action}_total"
     await rdb_async.incr(redis_key)
 
     # Tags
     for key in kwargs:
-        redis_key = f"prometheus:app_{app}_{action}_per_{key}"
+        redis_key = f"prometheus:app_{app}_{action}_per_{key}_count"
         redis_key += "{" + str(key) + "=\"" + str(kwargs[key]) + "\"}"
         await rdb_async.incr(redis_key)
 

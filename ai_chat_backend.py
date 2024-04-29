@@ -54,6 +54,7 @@ def post_message():
 
     rdb.delete(f"{root}:partial")
     rdb.set(f"{root}:lock", "true")
+    rdb.expire(f"{root}:lock", 3600 * 2)
 
     rdb.rpush(f"zapps:gpt:queue", str(context_id))
     rdb.expire(f"zapps:gpt:queue", 3600 * 2)
@@ -62,6 +63,7 @@ def post_message():
     device_id = body["device"]["id"]
     device_name = body["device"]["name"]
     account_usage = int(rdb.incr(f"zapps:gpt:account:{device_id}:usage"))
+    rdb.expire(f"zapps:gpt:account:{device_id}:usage", 3600 * 24 * 30)
 
     # Drop statistics
     statistics.increase_split("ai_chat", "usage",

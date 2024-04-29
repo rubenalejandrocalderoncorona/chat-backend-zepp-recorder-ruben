@@ -1,7 +1,5 @@
 import asyncio
 import json
-import logging
-from logging.handlers import RotatingFileHandler
 
 import redis.exceptions
 
@@ -58,8 +56,10 @@ async def handle_request(context_id):
             message = str(data["error"]["message"])
             current_part = "OpenAI error: " + message[0:message.index(".")]
             role = "error"
+            await statistics.increase_split_async("ai_chat", "error")
             break
         elif "choices" not in data:
+            await statistics.increase_split_async("ai_chat", "error")
             raise Exception(f"Got unknown OpenAI stream block {data}")
 
         data = data["choices"]
@@ -97,6 +97,7 @@ async def handler(name: str):
             _, context_id = await rdb.blpop("zapps:gpt:queue")
         except redis.exceptions.ConnectionError:
             _crash_log.info(f"{name}: Can't connect to redis, sleep for 5s and retry...")
+            await statistics.increase_split_async("ai_chat", "error")
             await asyncio.sleep(5)
             continue
 
@@ -119,6 +120,7 @@ async def handler(name: str):
         await rdb.rpush(root, full_message)
         await rdb.delete(f"{root}:partial")
         await rdb.rpush(f"{root}:partial", full_message)
+        await rdb.expire(f"{root}:partial", 3600)
         await rdb.delete(f"{root}:lock")
 
         # Statistics
