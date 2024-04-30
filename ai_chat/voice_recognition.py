@@ -6,6 +6,7 @@ import wave
 import aiohttp
 from opuslib import Decoder
 
+from utils import statistics
 from utils.log_tools import create_logger
 from utils.token_rotation_tools import with_openai_token, AskOpenAiRestart, process_openai_status
 
@@ -36,8 +37,10 @@ async def _do_openai_recognize(wav_data, token, proxy):
         raise AskOpenAiRestart
 
     if response_status == 200:
+        statistics.increase_split("ai_chat", "voice_recognize")
         return True, response_data["text"]
     else:
+        statistics.increase_split("ai_chat", "error")
         log.warning(f"Failed request status={response_status}, data={response_data}")
         return False, ""
 

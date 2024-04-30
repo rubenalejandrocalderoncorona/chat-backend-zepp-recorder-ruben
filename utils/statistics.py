@@ -1,5 +1,18 @@
-from utils import rdb
-from utils.asyncio import rdb as rdb_async
+import os
+
+from redis import Redis
+from redis.asyncio import Redis as RedisAsync
+
+rdb_host = os.environ.get("REDIS_HOST", "127.0.0.1")
+rdb_index = int(os.environ.get("REDIS_DB_INDEX", "1"))
+rdb = Redis(host=rdb_host,
+            port=6379,
+            db=rdb_index,
+            decode_responses=True)
+rdb_async = RedisAsync(host=rdb_host,
+                       port=6379,
+                       db=rdb_index,
+                       decode_responses=True)
 
 
 def increase_split(app, action, **kwargs):

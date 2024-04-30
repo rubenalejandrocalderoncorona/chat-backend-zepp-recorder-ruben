@@ -1,6 +1,7 @@
 VOICE_INPUT_COMPATIBILITY = {
     "GTR 4": 4.9,
-    "Amazfit Balance": 3.19
+    "Amazfit Balance": 3.19,
+    "OS3.0": 0
 }
 
 CLIENT_NEWS = {
