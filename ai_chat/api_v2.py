@@ -1,6 +1,4 @@
-import logging
 import uuid
-from logging.handlers import RotatingFileHandler
 
 from flask import Blueprint, request
 
