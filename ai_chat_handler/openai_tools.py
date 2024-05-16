@@ -1,7 +1,7 @@
 import asyncio
 
 import aiohttp
-from python_socks import ProxyConnectionError
+from python_socks import ProxyConnectionError, ProxyError
 
 from utils import statistics
 from utils.log_tools import create_logger
@@ -38,12 +38,12 @@ async def do_openai_stream(url, body, token, proxy):
                 async for line in response.content:
                     yield line
 
-    except ProxyConnectionError:
+    except (ProxyConnectionError, ProxyError):
         log.info(f"Proxy connection failed, proxy={proxy}. Retry in 5s...")
         statistics.increase_split("ai_chat", "error")
         await asyncio.sleep(5)
         raise AskOpenAiRestart
-    except aiohttp.ClientError as e:
+    except (aiohttp.ClientError, ConnectionResetError) as e:
         log.info(f"OpenAI Connection failed error={e}. Retry in 5s...")
         statistics.increase_split("ai_chat", "error")
         await asyncio.sleep(5)

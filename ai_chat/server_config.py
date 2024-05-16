@@ -1,5 +1,6 @@
 VOICE_INPUT_COMPATIBILITY = {
-    "GTR 4": 4.9,
+    "Amazfit GTR 4": 6.4,
+    "Amazfit GTR 4 LE": 2.4,
     "Amazfit Balance": 3.19,
     "OS3.0": 0
 }
