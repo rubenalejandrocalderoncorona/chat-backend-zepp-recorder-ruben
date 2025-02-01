@@ -21,3 +21,7 @@ mmk-internals = "^0.1.0"
 name = "mmk"
 url = "http://repo.near.srv/py/"
 priority = "primary"
+
+[[tool.poetry.source]]
+name = "PyPI"
+priority = "primary"
