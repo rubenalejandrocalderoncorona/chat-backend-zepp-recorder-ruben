@@ -3,7 +3,6 @@ import os
 import shutil
 
 import redis
-import requests
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
@@ -17,7 +16,6 @@ if not os.path.isfile(_secrets_path):
 with open(_secrets_path, "r") as f:
     secrets = json.loads(f.read())
 
-
 rdb = redis.Redis(host=_redis_host,
                   db=_redis_db_index,
                   port=6379,
@@ -28,25 +26,14 @@ limiter = Limiter(get_remote_address,
                   key_prefix="zapps:limit")
 
 
-def send_notify2(title: str = "", body: str = "", click_url: str = "", urls: dict[str, str] = None, tags: list[str] = None):
-    if tags is None:
-        tags = []
-    if urls is None:
-        urls = {}
+def zepp_uagent2platform(user_agent):
+    user_agent = str(user_agent)
+    if "okhttp" in user_agent:
+        return "Android"
+    elif "iOS" in user_agent:
+        return "iOS"
+    return "Unknown"
 
-    actions = []
-    for name, url in urls.items():
-        actions.append({"action": "view", "label": name, "url": url})
 
-    try:
-        result = requests.post("http://ntfy.vpn",
-                               data=json.dumps({
-                                   "topic": "root",
-                                   "message": body,
-                                   "title": title,
-                                   "click": click_url,
-                                   "tags": tags,
-                                   "actions": actions
-                               }))
-    except Exception:
-        pass
+def cf_country(headers):
+    return "N/A" if "CF-IPCountry" not in headers else headers["CF-IPCountry"]

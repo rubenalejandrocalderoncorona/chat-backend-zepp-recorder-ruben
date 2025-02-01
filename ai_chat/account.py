@@ -4,8 +4,8 @@ from datetime import date
 from utils import rdb
 
 DEFAULT_LIMITS = {
-    "total": 20,
-    "text": 20,
+    "total": 50,
+    "text": 50,
     "voice": 5,
 }
 
@@ -17,7 +17,7 @@ class DeviceAccount:
         self.daily_limits = DEFAULT_LIMITS
         self.data = {}                          # type: dict[str, any]
         try:
-            self.data = json.loads(rdb.get(f"zapps:ai_chat:account:{uuid}"))
+            self.data = json.loads(rdb.get(f"aichat:account:{uuid}"))
         except (json.JSONDecodeError, TypeError):
             pass
 
@@ -44,5 +44,4 @@ class DeviceAccount:
         return self.data["total"]
 
     def _save(self):
-        print("Write account", self.uuid, "data", self.data)
-        rdb.set(f"zapps:ai_chat:account:{self.uuid}", json.dumps(self.data))
+        rdb.set(f"aichat:account:{self.uuid}", json.dumps(self.data))

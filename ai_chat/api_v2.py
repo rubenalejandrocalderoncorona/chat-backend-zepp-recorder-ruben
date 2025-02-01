@@ -1,17 +1,20 @@
+import json
 import uuid
 
 from flask import Blueprint, request
+from mmk_internals import statistics
 
 from ai_chat.account import DeviceAccount
 from ai_chat.server_config import VOICE_INPUT_COMPATIBILITY, CLIENT_CONFIG, CLIENT_NEWS
 from ai_chat.tools import is_overloaded, write_new_user_message, get_server_message
 from ai_chat.voice_recognition import recognize_zepp_opus
-from utils import limiter, rdb, statistics
+from utils import limiter, rdb, secrets, cf_country, zepp_uagent2platform
 from utils.log_tools import create_logger
 from utils.time_based_auth import with_authorization, with_authorization_async
 
 blueprint = Blueprint("api_v2", __name__)
 log = create_logger("api_20")
+default_model = list(secrets["openrouter"]["models"].keys())[0]
 
 
 @blueprint.get("/init")
@@ -39,6 +42,15 @@ def api_status():
         result["config"]["device_id"] = str(uuid.uuid4())
 
     return result, 200
+
+
+@blueprint.get("/allowed_models")
+@limiter.limit("1/5 seconds")
+@with_authorization
+def openrouter_models():
+    return {
+        "models": secrets["openrouter"]["models"]
+    }, 200
 
 
 @blueprint.get("/my_limits")
@@ -109,16 +121,19 @@ async def post_message():
     try:
         device_name, device_id = request.headers.get("Device", ";").split(";", 2)
         context_id = request.headers.get("Context-ID", "")
+        model_name = request.headers.get("X-AI-Model") or default_model
         assert device_id != "" and device_name != "" and context_id != ""
     except AssertionError:
         return {"result": False, "error": "Invalid request"}, 400
+
+    print(model_name)
 
     # Change ContextID, if required
     if context_id == "0":
         context_id = uuid.uuid4()
 
     # Is chat locked?
-    root = f"zapps:gpt:{context_id}"
+    root = f"aichat:{context_id}"
     if rdb.get(f"{root}:lock") == "true":
         return {"result": False, "error": "Already processing"}, 400
 
@@ -140,13 +155,13 @@ async def post_message():
         return {"result": False, "error": "Rate limit reached, return later"}, 401
 
     # Process
-    write_new_user_message(context_id, message)
+    write_new_user_message(context_id, message, model_name)
     account_usage = account.increase_message_send(message_type)
-    statistics.increase_split("ai_chat", "usage",
-                              app_version=20,
-                              platform=statistics.zepp_uagent2platform(request.user_agent),
-                              country=statistics.cf_country(request.headers),
-                              device_name=device_name)
+    statistics.reach_goal("ai_chat", "usage",
+                          app_version=20,
+                          platform=zepp_uagent2platform(request.user_agent),
+                          country=cf_country(request.headers),
+                          device_name=device_name)
 
     return {
         "result": True,
@@ -154,3 +169,16 @@ async def post_message():
         "context_id": context_id,
         "server_message": get_server_message(account_usage)
     }, 200
+
+
+@blueprint.get("/chat/<uuid:context_id>/last")
+def get_partial(context_id):
+    root = f"aichat:{context_id}"
+    if not rdb.exists(root):
+        return {"error": "Chat closed due to timeout"}, 404
+    if rdb.get(f"{root}:lock") is None:
+        ret = json.loads(rdb.lindex(root, -1))
+        return ret, 200
+
+    ret = rdb.blpop(f"{root}:partial", 0)
+    return json.loads(ret[1]), 200

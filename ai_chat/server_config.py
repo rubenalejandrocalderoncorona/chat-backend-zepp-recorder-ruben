@@ -6,14 +6,9 @@ VOICE_INPUT_COMPATIBILITY = {
 }
 
 CLIENT_NEWS = {
-    "id": 1,
-    "title": "Welcome to AI Chat 2.0",
-    "message": """This release introduced new UI and some extra features, including voice input* and quick access Shortcut card.
-
-If your device supports shortcut cards, you should be able add AI Chat to them from system settings, which will give you quick access to starting new dialogs.
-
-* Available only on GTR 4 and Balance for now, requires ZeppOS 3.0 or newer.
-"""
+    "id": 2,
+    "title": "AI Chat is online",
+    "message": "Welcome to AI Chat!",
 }
 
 CLIENT_CONFIG = {

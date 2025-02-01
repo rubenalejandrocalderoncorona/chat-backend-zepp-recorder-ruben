@@ -4,17 +4,20 @@ import sys
 import wave
 
 import aiohttp
+from aiohttp_socks import ProxyConnector
+from mmk_internals import statistics
 from opuslib import Decoder
 
-from utils import statistics
+from utils import secrets
 from utils.log_tools import create_logger
-from utils.token_rotation_tools import with_openai_token, AskOpenAiRestart, process_openai_status
+from utils.token_rotation_tools import AskOpenAiRestart, process_openai_status
 
 log = create_logger("openai_voice")
 
 
-@with_openai_token
-async def _do_openai_recognize(wav_data, token, proxy):
+async def _do_openai_recognize(wav_data):
+    token = secrets["whisper"]["key"]
+    proxy = ProxyConnector.from_url(url=secrets["whisper"]["proxy"])
     try:
         async with aiohttp.ClientSession(connector=proxy) as session:
             headers = {
@@ -27,7 +30,7 @@ async def _do_openai_recognize(wav_data, token, proxy):
 
             async with session.post("https://api.openai.com/v1/audio/transcriptions",
                                     headers=headers, data=body) as response:
-                await process_openai_status(response, token, log)
+                await process_openai_status(response, log)
                 response_status = response.status
                 response_data = await response.json()
 
@@ -37,10 +40,10 @@ async def _do_openai_recognize(wav_data, token, proxy):
         raise AskOpenAiRestart
 
     if response_status == 200:
-        statistics.increase_split("ai_chat", "voice_recognize")
+        statistics.reach_goal("ai_chat", "voice_recognize")
         return True, response_data["text"]
     else:
-        statistics.increase_split("ai_chat", "error")
+        statistics.reach_goal("ai_chat", "error")
         log.warning(f"Failed request status={response_status}, data={response_data}")
         return False, ""
 
