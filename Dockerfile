@@ -40,9 +40,8 @@ RUN python /app/utils/patch_opuslib_alpine.py
 WORKDIR /app
 
 CMD [ \
-    "uvicorn", \
-    "--host", "0.0.0.0", \
-    "--port", "80", \
-    "--log-level", "error", \
+    "gunicorn", \
+    "-b", "0.0.0.0:80", \
+    "--worker-class", "gevent", \
     "ai_chat_backend:app" \
 ]

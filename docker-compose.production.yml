@@ -1,15 +1,7 @@
-version: "3.9"
-
 services:
   api:
     image: registry.vpn/ai-chat-backend
     restart: always
-    healthcheck:
-      test: ["CMD", "curl", "-f", "127.0.0.1"]
-      interval: 2m
-      timeout: 10s
-      retries: 5
-      start_period: 2m
     environment:
       - REDIS_HOST=redis
     ports:
