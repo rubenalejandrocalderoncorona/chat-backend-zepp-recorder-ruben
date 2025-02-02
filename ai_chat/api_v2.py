@@ -44,9 +44,9 @@ def api_status():
         statistics.reach_goal("ai_chat", "new_user",
                               device_name=device_name)
         result["config"]["device_id"] = str(uuid.uuid4())
-    else:
-        statistics.reach_goal("ai_chat", "app_launched",
-                              device_name=device_name)
+
+    statistics.reach_goal("ai_chat", "app_launched",
+                          device_name=device_name)
 
     return result, 200
 
