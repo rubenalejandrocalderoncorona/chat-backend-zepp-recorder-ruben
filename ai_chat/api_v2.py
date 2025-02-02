@@ -14,7 +14,11 @@ from utils.time_based_auth import with_authorization, with_authorization_async
 
 blueprint = Blueprint("api_v2", __name__)
 log = create_logger("api_20")
+
 default_model = list(secrets["openrouter"]["models"].keys())[0]
+available_models = [
+    {"code": code, "label": label} for code, label in dict(secrets["openrouter"]["models"]).items()
+]
 
 
 @blueprint.get("/init")
@@ -49,7 +53,7 @@ def api_status():
 @with_authorization
 def openrouter_models():
     return {
-        "models": secrets["openrouter"]["models"]
+        "models": available_models,
     }, 200
 
 
