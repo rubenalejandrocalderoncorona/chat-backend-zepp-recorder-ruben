@@ -8,7 +8,11 @@ VOICE_INPUT_COMPATIBILITY = {
 CLIENT_NEWS = {
     "id": 2,
     "title": "AI Chat is online",
-    "message": "Welcome to AI Chat!",
+    "message": """
+Welcome to AI Chat!
+
+Thanks to OpenRouter project, we're online again.
+""",
 }
 
 CLIENT_CONFIG = {

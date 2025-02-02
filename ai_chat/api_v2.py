@@ -90,12 +90,6 @@ def prepare_voice_recognition():
             "result": False,
             "error": "Daily usage limit reached"
         }, 401
-    if device_name not in VOICE_INPUT_COMPATIBILITY:
-        log.warning(f"Unknown device tried to use VoiceIME, device_name={device_name}, firmware={device_firmware}")
-        return {
-            "result": False,
-            "error": "Voice input for this device isn't supported now"
-        }, 401
     if device_firmware < VOICE_INPUT_COMPATIBILITY[device_name]:
         return {
             "result": False,
