@@ -41,9 +41,12 @@ def api_status():
 
     if device_id == "0":
         # Generate new UUID
-        # TODO: Ensure that it's not used by donate users
-        # TODO: Device join statistics
+        statistics.reach_goal("ai_chat", "new_user",
+                              device_name=device_name)
         result["config"]["device_id"] = str(uuid.uuid4())
+    else:
+        statistics.reach_goal("ai_chat", "app_launched",
+                              device_name=device_name)
 
     return result, 200
 
