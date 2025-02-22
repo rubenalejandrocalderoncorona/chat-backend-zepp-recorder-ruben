@@ -1,4 +1,4 @@
-path = "/opt/pysetup/.venv/lib/python3.12/site-packages/opuslib/api/__init__.py"
+path = "/app/.venv/lib/python3.12/site-packages/opuslib/api/__init__.py"
 o = ""
 with open(path, "r") as f:
     for line in f.read().split("\n"):

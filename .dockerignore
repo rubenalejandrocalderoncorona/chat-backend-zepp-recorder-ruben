@@ -1,2 +1,4 @@
 /data
 /venv
+.pdm-python
+.pdm-build

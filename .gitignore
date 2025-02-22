@@ -1,3 +1,6 @@
 /data
 /venv
+/.idea
 __pycache__
+.pdm-python
+.pdm-build
