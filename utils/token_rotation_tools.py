@@ -84,7 +84,7 @@ def with_openai_token(_func):
 async def process_openai_status(response, log):
     if response.status == 429:
         await asyncio.sleep(5)
-        raise AskOpenAiRestart
+        raise OpenAiException("Voice recognition provider temporary unavailable")
     elif response.status == 502:
         log.info("OpenRouter ran into 502 error, sleep for a few seconds...")
         await asyncio.sleep(5)

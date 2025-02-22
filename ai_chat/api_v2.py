@@ -97,7 +97,7 @@ def prepare_voice_recognition():
             "result": False,
             "error": "Daily usage limit reached"
         }, 401
-    if device_firmware < VOICE_INPUT_COMPATIBILITY[device_name]:
+    if device_name in VOICE_INPUT_COMPATIBILITY and device_firmware < VOICE_INPUT_COMPATIBILITY[device_name]:
         return {
             "result": False,
             "error": "Update device firmware to use this feature",
@@ -127,8 +127,6 @@ async def post_message():
     except AssertionError:
         return {"result": False, "error": "Invalid request"}, 400
 
-    print(model_name)
-
     # Change ContextID, if required
     if context_id == "0":
         context_id = uuid.uuid4()
@@ -145,7 +143,7 @@ async def post_message():
     elif "audio/ogg" in request.content_type:
         st, message = await recognize_zepp_opus(request.data)
         if not st:
-            return {"result": False, "error": "Voice processing failed"}
+            return {"result": False, "error": message}
         message_type = "voice"
     else:
         return {"result": False, "error": "Unknown message type"}, 400

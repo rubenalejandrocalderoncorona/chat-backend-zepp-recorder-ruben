@@ -8,6 +8,7 @@ from aiohttp_socks import ProxyConnector
 from mmk_internals import statistics
 from opuslib import Decoder
 
+from ai_chat_handler.exceptions import OpenAiException
 from utils import secrets
 from utils.log_tools import create_logger
 from utils.token_rotation_tools import AskOpenAiRestart, process_openai_status
@@ -38,6 +39,9 @@ async def _do_openai_recognize(wav_data):
         print(f"OpenAI Connection failed: {e}. Timeout 10s...")
         await asyncio.sleep(10)
         raise AskOpenAiRestart
+    except OpenAiException as e:
+        statistics.reach_goal("ai_chat", "error")
+        return False, e.args[0]
 
     if response_status == 200:
         statistics.reach_goal("ai_chat", "voice_recognize")
