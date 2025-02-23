@@ -5,8 +5,8 @@ import tempfile
 import wave
 from pathlib import Path
 
-from pywhispercpp.model import Model
 from opuslib import Decoder
+from pywhispercpp.model import Model
 
 from utils.log_tools import create_logger
 

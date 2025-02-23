@@ -148,7 +148,10 @@ async def post_message():
         st, message = await recognize_zepp_opus(request.data)
         if not st:
             return {"result": False, "error": message}
+
         message_type = "voice"
+        statistics.reach_goal("ai_chat", "voice_recognize",
+                              device_name=device_name)
     else:
         return {"result": False, "error": "Unknown message type"}, 400
 
