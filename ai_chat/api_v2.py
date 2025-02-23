@@ -15,7 +15,7 @@ from utils.time_based_auth import with_authorization, with_authorization_async
 blueprint = Blueprint("api_v2", __name__)
 log = create_logger("api_20")
 
-default_model = list(secrets["openrouter"]["models"].keys())[0]
+allowed_models = list(secrets["openrouter"]["models"].keys())
 available_models = [
     {"code": code, "label": label} for code, label in dict(secrets["openrouter"]["models"]).items()
 ]
@@ -122,7 +122,7 @@ async def post_message():
     try:
         device_name, device_id = request.headers.get("Device", ";").split(";", 2)
         context_id = request.headers.get("Context-ID", "")
-        model_name = request.headers.get("X-AI-Model") or default_model
+        model_name = request.headers.get("X-AI-Model") or allowed_models[0]
         assert device_id != "" and device_name != "" and context_id != ""
     except AssertionError:
         return {"result": False, "error": "Invalid request"}, 400
@@ -130,6 +130,10 @@ async def post_message():
     # Change ContextID, if required
     if context_id == "0":
         context_id = uuid.uuid4()
+
+    # Is model allowed
+    if model_name not in allowed_models:
+        return {"result": False, "error": "Please, choose another AI model in settings"}, 400
 
     # Is chat locked?
     root = f"aichat:{context_id}"

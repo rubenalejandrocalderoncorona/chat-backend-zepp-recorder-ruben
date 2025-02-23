@@ -34,7 +34,7 @@ WORKDIR /app
 
 CMD [ \
     "gunicorn", \
-    "-b", "0.0.0.0:8000", \
+    "-b", "0.0.0.0:80", \
     "--worker-class", "gevent", \
     "ai_chat_backend:app" \
 ]
