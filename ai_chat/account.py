@@ -6,7 +6,7 @@ from utils import rdb
 DEFAULT_LIMITS = {
     "total": 50,
     "text": 50,
-    "voice": 5,
+    "voice": 10,
 }
 
 

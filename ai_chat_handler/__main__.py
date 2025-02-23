@@ -3,6 +3,7 @@ import json
 
 import redis.exceptions
 
+from ai_chat_handler.exceptions import OpenAiException
 from ai_chat_handler.openai_tools import do_openrouter_stream
 from mmk_internals import statistics
 from utils.asyncio import rdb
@@ -59,7 +60,7 @@ async def handle_request(context_id):
             break
         elif "choices" not in data:
             statistics.reach_goal("ai_chat", "error")
-            raise Exception(f"Got unknown OpenAI stream block {data}")
+            raise Exception(f"Got unknown AI stream block {data}")
 
         data = data["choices"]
         for part in data:
@@ -76,14 +77,14 @@ async def handle_request(context_id):
             }))
             last_send_len = len(current_part)
 
-    # Stop
-    if 'delta' not in last_chunk:
+    # Empty response check
+    if role != "error" and 'delta' not in last_chunk:
+        _crash_log.error(f"Empty response, {last_chunk}, full={current_part}")
         role = "error"
         current_part = "Unknown provider error (empty response)"
-        finish_reason = "stop"
-    else:
-        finish_reason = last_chunk.get("finish_reason")
 
+    # Finish reason check
+    finish_reason = 'error' if role == 'error' else last_chunk.get("finish_reason")
     if finish_reason is None and last_chunk['delta']['content'] == '':
         finish_reason = 'stop'
 
@@ -112,6 +113,14 @@ async def handler(name: str):
         # noinspection PyBroadException
         try:
             full_message = await handle_request(context_id)
+        except OpenAiException as e:
+            _crash_log.error(str(e))
+            full_message = {
+                "role": "error",
+                "content": e.args[0],
+                "finish_reason": "stop",
+                "index": await rdb.llen(root),
+            }
         except Exception:
             _crash_log.exception("Unknown error")
             full_message = {

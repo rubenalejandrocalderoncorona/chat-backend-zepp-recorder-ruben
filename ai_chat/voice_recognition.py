@@ -5,7 +5,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from opuslib import Decoder
+from opuslib import Decoder, OpusError
 from pywhispercpp.model import Model
 
 from utils.log_tools import create_logger
@@ -17,14 +17,17 @@ model = Model(os.environ.get("WHISPER_MODEL", "small"))
 
 
 async def recognize_zepp_opus(opus_data: bytes):
-    decoder = Decoder(16000, 1)
-    pos = 0
-    pcm = b""
-    while pos < len(opus_data):
-        payload_len = int.from_bytes(opus_data[pos:pos + 4], byteorder="big")
-        payload = opus_data[pos + 8:pos + 8 + payload_len]
-        pcm += decoder.decode(payload, 1024)
-        pos += 8 + payload_len
+    try:
+        decoder = Decoder(16000, 1)
+        pos = 0
+        pcm = b""
+        while pos < len(opus_data):
+            payload_len = int.from_bytes(opus_data[pos:pos + 4], byteorder="big")
+            payload = opus_data[pos + 8:pos + 8 + payload_len]
+            pcm += decoder.decode(payload, 1024)
+            pos += 8 + payload_len
+    except OpusError:
+        return False, "Can't decode audio data, try again"
 
     # Create wav
     with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
