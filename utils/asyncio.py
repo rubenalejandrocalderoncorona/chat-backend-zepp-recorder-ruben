@@ -1,6 +1,5 @@
 import os
 
-import aiohttp
 from redis.asyncio import Redis
 
 _redis_host = os.environ.get("REDIS_HOST", "127.0.0.1")

@@ -16,13 +16,16 @@ def _check_auth():
     try:
         token = int(auth.split(" ")[1])
         assert token == get_tba_token(key_arr)
+        return True
     except (ValueError, AssertionError):
         return {"result": False, "error": "Validation failed, ensure that date and time are valid."}, 401
 
 
 def with_authorization(_func):
     def _inner(*args, **kwargs):
-        _check_auth()
+        result = _check_auth()
+        if result is not True:
+            return result
         return _func(*args, **kwargs)
     _inner.__name__ = _func.__name__
     return _inner
@@ -30,7 +33,9 @@ def with_authorization(_func):
 
 def with_authorization_async(_func):
     async def _inner(*args, **kwargs):
-        _check_auth()
+        result = _check_auth()
+        if result is not True:
+            return result
         return await _func(*args, **kwargs)
     _inner.__name__ = _func.__name__
     return _inner

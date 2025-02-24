@@ -5,10 +5,9 @@ import tempfile
 import wave
 from pathlib import Path
 
+from mmk_internals.log_tools import create_logger
 from opuslib import Decoder, OpusError
 from pywhispercpp.model import Model
-
-from utils.log_tools import create_logger
 
 Path("./data/pywhispercpp").mkdir(exist_ok=True, parents=True)
 

@@ -3,13 +3,13 @@ import uuid
 
 from flask import Blueprint, request
 from mmk_internals import statistics
+from mmk_internals.log_tools import create_logger
 
 from ai_chat.account import DeviceAccount
 from ai_chat.server_config import VOICE_INPUT_COMPATIBILITY, CLIENT_CONFIG, CLIENT_NEWS
 from ai_chat.tools import is_overloaded, write_new_user_message, get_server_message
 from ai_chat.voice_recognition import recognize_zepp_opus
 from utils import limiter, rdb, secrets, cf_country, zepp_uagent2platform
-from utils.log_tools import create_logger
 from utils.time_based_auth import with_authorization, with_authorization_async
 
 blueprint = Blueprint("api_v2", __name__)
