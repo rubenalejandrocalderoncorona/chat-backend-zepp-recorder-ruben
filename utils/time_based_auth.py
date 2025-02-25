@@ -41,7 +41,7 @@ def with_authorization_async(_func):
     return _inner
 
 
-def get_tba_token(key_arr):
+def get_tba_token(key_arr=secrets['app_secret']):
     key_arr[0] = floor(time() / 60 / 60)
     return crc32(key_arr)
 

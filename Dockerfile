@@ -6,10 +6,6 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends libopus0 ffmpeg
-
-
 FROM python-base AS builder-base
 
 RUN pip install -U pdm
@@ -23,12 +19,8 @@ FROM python-base
 
 ENV PYTHONPATH=/app
 
-COPY --from=builder-base /app ./
-COPY . ./
-
-RUN python /app/utils/patch_opuslib_alpine.py \
- && mkdir -p ~/.local/share \
- && ln -sf /app/data/pywhispercpp ~/.local/share/pywhispercpp
+COPY --from=builder-base /app/.venv /app/.venv/
+COPY . /app/
 
 WORKDIR /app
 

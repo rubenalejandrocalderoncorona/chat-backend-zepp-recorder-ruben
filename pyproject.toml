@@ -10,21 +10,15 @@ dependencies = [
     "pysocks==1.7.1",
     "aiohttp==3.11.11",
     "aiohttp-socks==0.10.1",
-    "opuslib<3.1.0,>=3.0.1",
     "mmk-internals<1.0.0,>=0.1.0",
     "gevent<25.0.0,>=24.11.1",
     "gunicorn>=23.0.0",
-    "pywhispercpp>=1.3.0",
 ]
 name = "ZeppOS-AiChat-Backend"
 version = "0.1.0"
 
 [tool.pdm]
 distribution = false
-
-[build-system]
-requires = ["pdm-backend"]
-build-backend = "pdm.backend"
 
 [[tool.pdm.source]]
 name = "mmk"

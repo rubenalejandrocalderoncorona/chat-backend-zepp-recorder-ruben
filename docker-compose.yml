@@ -8,6 +8,7 @@ services:
       - REDIS_HOST=redis
       - REDIS_DB_INDEX=0
       - REDIS_STATS_DB_INDEX=0
+      - ZEPP_VOICE_ENDPOINT=http://zepp_voice
     volumes:
       - ./data:/app/data
 
@@ -23,6 +24,12 @@ services:
 
   redis:
     image: redis
-    restart: always
     volumes:
       - ./data/redis:/data
+
+  zepp_voice:
+    image: registry.vpn/zepp-voice-backend:latest
+    environment:
+      - WHISPER_MODEL=base
+    volumes:
+      - ./data:/app/data

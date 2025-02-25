@@ -8,7 +8,7 @@ from mmk_internals.log_tools import create_logger
 from ai_chat.account import DeviceAccount
 from ai_chat.server_config import VOICE_INPUT_COMPATIBILITY, CLIENT_CONFIG, CLIENT_NEWS
 from ai_chat.tools import is_overloaded, write_new_user_message, get_server_message
-from ai_chat.voice_recognition import recognize_zepp_opus
+from ai_chat.voice_recognition import zepp_recognize_voice
 from utils import limiter, rdb, secrets, cf_country, zepp_uagent2platform
 from utils.time_based_auth import with_authorization, with_authorization_async
 
@@ -145,7 +145,7 @@ async def post_message():
         message = request.data.decode("utf-8")
         message_type = "text"
     elif "audio/ogg" in request.content_type:
-        st, message = await recognize_zepp_opus(request.data)
+        st, message = await zepp_recognize_voice(request.data)
         if not st:
             return {"result": False, "error": message}
 
