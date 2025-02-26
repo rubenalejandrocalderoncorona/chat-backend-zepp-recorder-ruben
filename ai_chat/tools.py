@@ -35,6 +35,11 @@ def write_new_user_message(context_id, message_text, model_name):
         rdb.expire(root, 3600 * 2)
 
     rdb.delete(f"{root}:partial")
+    rdb.rpush(f"{root}:partial", json.dumps({
+        "role": "assistant",
+        "content": "...",
+        "finish_reason": None,
+    }))
     rdb.set(f"{root}:lock", "true")
     rdb.expire(f"{root}:lock", 3600 * 2)
     rdb.set(f"{root}:model", model_name)

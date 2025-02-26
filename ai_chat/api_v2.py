@@ -182,9 +182,12 @@ def get_partial(context_id):
     root = f"aichat:{context_id}"
     if not rdb.exists(root):
         return {"error": "Chat closed due to timeout"}, 404
+
     if rdb.get(f"{root}:lock") is None:
         ret = json.loads(rdb.lindex(root, -1))
         return ret, 200
 
     ret = rdb.blpop(f"{root}:partial", 0)
+    if not ret:
+        log.info(f"Wtf, empty partial in {root}")
     return json.loads(ret[1]), 200

@@ -51,7 +51,7 @@ def with_token(library):
                 except TokenExpired as e:
                     rdb.set(f"aichat:rate_limit_reached:{token}", 1)
                     rdb.expire(f"aichat:rate_limit_reached:{token}", e.delay)
-                    log.info(f"Expire {index} openrouter token for {e.delay}")
+                    # log.info(f"Expire {index} openrouter token for {e.delay}")
                     index += 1
                 except AskRestartException:
                     continue
