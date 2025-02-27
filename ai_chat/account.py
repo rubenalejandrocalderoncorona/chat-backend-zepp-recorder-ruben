@@ -1,7 +1,16 @@
 import json
+import os
 from datetime import date
 
-from utils import rdb
+from redis import Redis
+
+_redis_host = os.environ.get("REDIS_HOST", "127.0.0.1")
+_redis_db_index = int(os.environ.get("REDIS_DB_INDEX", "3"))
+
+rdb = Redis(host=_redis_host,
+            db=_redis_db_index,
+            port=6379,
+            decode_responses=True)
 
 DEFAULT_LIMITS = {
     "total": 50,
@@ -15,7 +24,7 @@ class DeviceAccount:
     def __init__(self, uuid: str):
         self.uuid = uuid
         self.daily_limits = DEFAULT_LIMITS
-        self.data = {}                          # type: dict[str, any]
+        self.data = {}  # type: dict[str, any]
         try:
             self.data = json.loads(rdb.get(f"aichat:account:{uuid}"))
         except (json.JSONDecodeError, TypeError):

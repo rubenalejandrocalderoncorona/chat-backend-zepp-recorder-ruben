@@ -4,15 +4,12 @@ authors = [
 ]
 requires-python = "<3.13,>=3.12"
 dependencies = [
-    "flask[async]<3.2.0,>=3.1.0",
     "redis==5.2.1",
-    "flask-limiter[redis]==3.10.1",
-    "pysocks==1.7.1",
     "aiohttp==3.11.11",
-    "aiohttp-socks==0.10.1",
-    "mmk-internals<1.0.0,>=0.1.0",
-    "gevent<25.0.0,>=24.11.1",
-    "gunicorn>=23.0.0",
+    "mmk-internals<1.0.0,>=0.2.1",
+    "fastapi>=0.115.8",
+    "fastapi-limiter>=0.1.6",
+    "uvicorn>=0.34.0",
 ]
 name = "ZeppOS-AiChat-Backend"
 version = "0.1.0"
@@ -28,3 +25,8 @@ verify_ssl = false
 [[tool.pdm.source]]
 name = "PyPI"
 url = ""
+
+[dependency-groups]
+dev = [
+    "fastapi[standard]>=0.115.8",
+]

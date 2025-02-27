@@ -1,69 +1,25 @@
-from array import array
-from math import floor
-from time import time
+from typing import Annotated
 
-from flask import request
+from fastapi import Request, HTTPException, Header
+from mmk_internals.time_based_auth import tba_crc32_token
 
-from utils import secrets
+from utils.base import secrets
+
+if len(secrets["app_secret"]) == 0:
+    print('[==] Auth disabled, please define app_secret', flush=True)
 
 
-def _check_auth():
-    key_arr = secrets["app_secret"]
-    auth = request.headers.get("Authorization")
-    if auth is None or "Token" not in auth:
-        return {"result": False, "error": "Please, update application."}, 401
+def verify_token(authorization: Annotated[str | None, Header()] = None):
+    if len(secrets["app_secret"]) == 0:
+        return
+    if authorization is None or "Token" not in authorization:
+        raise HTTPException(status_code=401, detail="Please, update application")
 
     try:
-        token = int(auth.split(" ")[1])
-        assert token == get_tba_token(key_arr)
-        return True
+        token = int(authorization.split(" ")[1])
+        assert token == tba_crc32_token(secrets["app_secret"])
     except (ValueError, AssertionError):
-        return {"result": False, "error": "Validation failed, ensure that date and time are valid."}, 401
-
-
-def with_authorization(_func):
-    def _inner(*args, **kwargs):
-        result = _check_auth()
-        if result is not True:
-            return result
-        return _func(*args, **kwargs)
-    _inner.__name__ = _func.__name__
-    return _inner
-
-
-def with_authorization_async(_func):
-    async def _inner(*args, **kwargs):
-        result = _check_auth()
-        if result is not True:
-            return result
-        return await _func(*args, **kwargs)
-    _inner.__name__ = _func.__name__
-    return _inner
-
-
-def get_tba_token(key_arr=secrets['app_secret']):
-    key_arr[0] = floor(time() / 60 / 60)
-    return crc32(key_arr)
-
-
-def make_crc32_table(polynom=0xD5828281):
-    table = array("L")
-    for i in range(256):
-        fwd = i
-        for j in range(8, 0, -1):
-            if (fwd & 1) == 1:
-                fwd = (fwd >> 1) ^ polynom
-            else:
-                fwd >>= 1
-        table.append(fwd & 0xffffffff)
-    return table
-
-
-default_table = make_crc32_table()
-
-
-def crc32(arr, table=default_table):
-    crc = 0xffffffff
-    for c in arr:
-        crc = (crc >> 8) ^ table[(crc ^ c) & 0xff]
-    return crc ^ 0xffffffff
+        raise HTTPException(
+            status_code=401,
+            detail="Validation failed, check that date-time is valid"
+        )

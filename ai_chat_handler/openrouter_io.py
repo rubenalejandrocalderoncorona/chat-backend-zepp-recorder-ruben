@@ -42,15 +42,15 @@ def with_token(library):
 
                 # Check is token delayed
                 token = library[index]['api']
-                if rdb.exists(f"aichat:rate_limit_reached:{token}"):
+                if await rdb.exists(f"aichat:rate_limit_reached:{token}"):
                     index += 1
                     continue
 
                 try:
                     return await _func(*args, **kwargs, token=token)
                 except TokenExpired as e:
-                    rdb.set(f"aichat:rate_limit_reached:{token}", 1)
-                    rdb.expire(f"aichat:rate_limit_reached:{token}", e.delay)
+                    await rdb.set(f"aichat:rate_limit_reached:{token}", 1)
+                    await rdb.expire(f"aichat:rate_limit_reached:{token}", e.delay)
                     # log.info(f"Expire {index} openrouter token for {e.delay}")
                     index += 1
                 except AskRestartException:

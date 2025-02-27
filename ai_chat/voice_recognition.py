@@ -1,9 +1,12 @@
 import os
 
 import aiohttp
+from fastapi import HTTPException
 from mmk_internals.log_tools import create_logger
 
-from utils.time_based_auth import get_tba_token
+from mmk_internals.time_based_auth import tba_crc32_token
+
+from utils import secrets
 
 zepp_voice_endpoint = os.environ.get("ZEPP_VOICE_ENDPOINT", "http://zepp_voice")
 log = create_logger("zepp_voice_client")
@@ -19,14 +22,13 @@ async def zepp_recognize_voice(opus_data: bytes):
                 f"{zepp_voice_endpoint}/api/v1/recognize",
                 headers={
                     "Content-Type": "audio/ogg",
-                    "Authorization": f"Token {get_tba_token()}",
+                    "Authorization": f"Token {tba_crc32_token(secrets['app_secret'])}",
                 },
                 data=opus_data
             ) as r:
                 if r.status == 200:
-                    return True, (await r.json())['text']
-                else:
-                    return False, (await r.json())['detail']
+                    return (await r.json())['text']
+                raise HTTPException(status_code=401, detail=(await r.json())['detail'])
     except Exception:
         log.exception("Unknown client error")
-        return False, "Unknown error"
+        raise HTTPException(status_code=401, detail="Unknown voice recognition error")

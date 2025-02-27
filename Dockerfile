@@ -24,9 +24,11 @@ COPY . /app/
 
 WORKDIR /app
 
+
 CMD [ \
-    "gunicorn", \
-    "-b", "0.0.0.0:80", \
-    "--worker-class", "gevent", \
+    "uvicorn", \
+    "--host", "0.0.0.0", \
+    "--port", "80", \
+    "--log-level", "critical", \
     "ai_chat_backend:app" \
 ]

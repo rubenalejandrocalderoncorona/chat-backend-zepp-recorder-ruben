@@ -8,7 +8,7 @@ from mmk_internals.log_tools import create_logger
 from ai_chat_handler.exceptions import OpenAiException
 from ai_chat_handler.openrouter_io import with_token, handle_openrouter_error, do_openrouter_stream
 from utils import secrets
-from utils.asyncio import rdb
+from utils import rdb
 
 MAX_TOKEN_PER_MESSAGE = 1200
 PARTIAL_LENGTH = 50
