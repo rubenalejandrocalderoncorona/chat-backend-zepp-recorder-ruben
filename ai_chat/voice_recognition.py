@@ -3,7 +3,6 @@ import os
 import aiohttp
 from fastapi import HTTPException
 from mmk_internals.log_tools import create_logger
-
 from mmk_internals.time_based_auth import tba_crc32_token
 
 from utils import secrets

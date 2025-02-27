@@ -10,14 +10,14 @@ from fastapi_limiter.depends import RateLimiter
 from mmk_internals.asyncio.statistics import reach_goal
 from mmk_internals.log_tools import create_logger
 from mmk_internals.request_tools import zepp_detect_os, cloudflare_get_country
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, HTMLResponse
 
 from ai_chat.account import DeviceAccount
 from ai_chat.server_config import CLIENT_NEWS, CLIENT_CONFIG, VOICE_INPUT_COMPATIBILITY
 from ai_chat.tools import is_overloaded, write_new_user_message, get_server_message
 from ai_chat.voice_recognition import zepp_recognize_voice
-from utils import secrets
 from utils import rdb
+from utils import secrets
 from utils.time_based_auth import verify_token
 
 allowed_models = list(secrets["openrouter"]["models"].keys())
@@ -56,6 +56,12 @@ async def validation_exception_handler(request, exc):
         },
         status_code=400
     )
+
+
+@app.get("/", response_class=HTMLResponse)
+def index_page():
+    with open("ai_chat/home.html", "r") as f:
+        return f.read()
 
 
 @app.get("/api/v2/init", dependencies=[
