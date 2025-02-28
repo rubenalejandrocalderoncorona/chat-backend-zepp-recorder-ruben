@@ -19,6 +19,8 @@ async def _process_status(response):
     if response.status == 429:
         await asyncio.sleep(5)
         raise TokenExpired(60)
+    elif response.status == 402:
+        raise OpenAiException("Request can't be processed: AI model is paid")
     elif response.status == 404:
         raise OpenAiException("This model temporary unavailable")
     elif response.status == 502:
@@ -36,9 +38,9 @@ def with_token(library):
             while True:
                 # Check is out of tokens
                 if index >= len(library):
-                    await asyncio.sleep(2)
-                    index = 0
-                    continue
+                    await asyncio.sleep(5)
+                    raise OpenAiException("Not enough resources to process your request. "
+                                          "Try again later.")
 
                 # Check is token delayed
                 token = library[index]['api']
