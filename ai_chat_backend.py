@@ -1,6 +1,7 @@
 import json
 import uuid
 from contextlib import asynccontextmanager
+from crypt import methods
 from typing import Annotated
 
 import aiohttp
@@ -71,7 +72,11 @@ def index_page():
         return f.read()
 
 
-@app.get("/health", summary="Check server health")
+@app.api_route(
+    "/health",
+    summary="Check server health",
+    methods = ["GET", "HEAD"],
+)
 @cache(expire=60)
 async def health_check():
     if await rdb.llen("aichat:queue") > QUEUE_FAILURE_SIZE:
