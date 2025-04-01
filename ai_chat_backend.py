@@ -3,8 +3,12 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Annotated
 
+import aiohttp
 from fastapi import FastAPI, HTTPException, Header, Depends, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.inmemory import InMemoryBackend
+from fastapi_cache.decorator import cache
 from fastapi_limiter import FastAPILimiter
 from fastapi_limiter.depends import RateLimiter
 from mmk_internals.asyncio.statistics import reach_goal
@@ -13,11 +17,13 @@ from mmk_internals.request_tools import zepp_detect_os, cloudflare_get_country
 from starlette.responses import JSONResponse, HTMLResponse
 
 from ai_chat.account import DeviceAccount
+from ai_chat.constants import QUEUE_FAILURE_SIZE
 from ai_chat.server_config import CLIENT_NEWS, CLIENT_CONFIG, VOICE_INPUT_COMPATIBILITY
 from ai_chat.tools import is_overloaded, write_new_user_message, get_server_message
-from ai_chat.voice_recognition import zepp_recognize_voice
+from ai_chat.voice_recognition import zepp_recognize_voice, zepp_voice_endpoint
 from utils import rdb
 from utils import secrets
+from utils.base import FASTAPI_APP_ARGS
 from utils.time_based_auth import verify_token
 
 allowed_models = list(secrets["openrouter"]["models"].keys())
@@ -29,10 +35,11 @@ available_models = [
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await FastAPILimiter.init(rdb)
+    FastAPICache.init(InMemoryBackend())
     yield
 
 
-app = FastAPI(lifespan=lifespan, docs_url=None)
+app = FastAPI(lifespan=lifespan, **FASTAPI_APP_ARGS)
 log = create_logger("api")
 
 
@@ -64,10 +71,31 @@ def index_page():
         return f.read()
 
 
-@app.get("/api/v2/init", dependencies=[
-    Depends(RateLimiter(times=1, seconds=5)),
-    Depends(verify_token),
-])
+@app.get("/health", summary="Check server health")
+@cache(expire=60)
+async def health_check():
+    if await rdb.llen("aichat:queue") > QUEUE_FAILURE_SIZE:
+        raise HTTPException(status_code=500, detail="Server overloaded")
+
+    async with aiohttp.ClientSession() as session:
+        try:
+            async with session.get(f"{zepp_voice_endpoint}/health") as rq:
+                assert rq.status == 200
+        except (AssertionError, aiohttp.ClientError):
+            raise HTTPException(status_code=500, detail="Voice provider isn't healthy")
+
+    return {"result": True}
+
+
+@app.get(
+    "/api/v2/init",
+     dependencies=[
+        Depends(RateLimiter(times=1, seconds=5)),
+        Depends(verify_token),
+    ],
+    summary="Application init request",
+    tags=["metadata"]
+)
 async def api_status(device: Annotated[str, Header()]):
     device_name, device_id = device.split(";", 2)
     result = {
@@ -87,10 +115,15 @@ async def api_status(device: Annotated[str, Header()]):
     return result
 
 
-@app.get("/api/v2/allowed_models", dependencies=[
-    Depends(RateLimiter(times=1, seconds=5)),
-    Depends(verify_token),
-])
+@app.get(
+    "/api/v2/allowed_models",
+    dependencies=[
+        Depends(RateLimiter(times=1, seconds=5)),
+        Depends(verify_token),
+    ],
+    summary="Application allowed models list",
+    tags=["metadata"]
+)
 async def list_allowed_models():
     return {
         "result": True,
@@ -98,10 +131,15 @@ async def list_allowed_models():
     }
 
 
-@app.get("/api/v2/my_limits", dependencies=[
-    Depends(RateLimiter(times=1, seconds=1)),
-    Depends(verify_token),
-])
+@app.get(
+    "/api/v2/my_limits",
+    dependencies=[
+        Depends(RateLimiter(times=1, seconds=1)),
+        Depends(verify_token),
+    ],
+    summary="Limits status",
+    tags=["account"]
+)
 async def get_account_limits(device: Annotated[str, Header()]):
     device_name, device_id = device.split(";", 2)
     account = DeviceAccount(device_id)
@@ -113,10 +151,15 @@ async def get_account_limits(device: Annotated[str, Header()]):
     }
 
 
-@app.get("/api/v2/voice/prepare", dependencies=[
-    Depends(RateLimiter(times=1, seconds=1)),
-    Depends(verify_token),
-])
+@app.get(
+    "/api/v2/voice/prepare",
+    dependencies=[
+        Depends(RateLimiter(times=1, seconds=1)),
+        Depends(verify_token),
+    ],
+    summary="Application voice recognition init request",
+    tags=["metadata"]
+)
 async def check_voice_recognition_available(
         device: Annotated[str, Header()],
         device_firmware: Annotated[str, Header()] = '0',
@@ -136,7 +179,11 @@ async def check_voice_recognition_available(
     return {"result": True}
 
 
-@app.get("/api/v2/chat/{context_id}/last")
+@app.get(
+    "/api/v2/chat/{context_id}/last",
+    summary = "Get last chat message or message part",
+    tags = ["chat"]
+)
 async def get_last_dialog_message(context_id: str):
     root = f"aichat:{context_id}"
     if not await rdb.exists(root):
@@ -150,10 +197,15 @@ async def get_last_dialog_message(context_id: str):
     return json.loads(ret[1])
 
 
-@app.post("/api/v2/chat", dependencies=[
-    Depends(RateLimiter(times=1, seconds=15)),
-    Depends(verify_token),
-])
+@app.post(
+    "/api/v2/chat",
+    dependencies=[
+        Depends(RateLimiter(times=1, seconds=15)),
+        Depends(verify_token),
+    ],
+    summary="Send message to AI model",
+    tags=["chat"]
+)
 async def send_message(
         request: Request,
         device: Annotated[str, Header()],

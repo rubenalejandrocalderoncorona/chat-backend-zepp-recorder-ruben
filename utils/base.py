@@ -14,6 +14,18 @@ rdb = Redis(host=_redis_host,
             encoding="utf-8",
             decode_responses=True)
 
+IS_FASTAPI_DEBUG = os.environ.get("DEBUG") == "true"
+if IS_FASTAPI_DEBUG:
+    print("[!!] Debug mode enabled, /docs available")
+
+FASTAPI_APP_ARGS = {
+    "docs_url": None,
+    "openapi_url": None,
+} if not IS_FASTAPI_DEBUG else {
+    "docs_url": "/docs",
+    "openapi_url": "/openapi.json",
+}
+
 if not os.path.isfile(_secrets_path):
     shutil.copy("secrets_example.json", _secrets_path)
 

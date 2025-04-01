@@ -24,7 +24,6 @@ COPY . /app/
 
 WORKDIR /app
 
-
 CMD [ \
     "uvicorn", \
     "--host", "0.0.0.0", \

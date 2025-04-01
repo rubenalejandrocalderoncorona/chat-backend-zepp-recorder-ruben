@@ -6,6 +6,7 @@ from mmk_internals.log_tools import create_logger
 
 from ai_chat_handler.exceptions import TokenExpired, AskRestartException, OpenAiException
 from utils import rdb
+from utils.asyncio import get_proxy_connector
 
 log = create_logger("openrouter_io")
 
@@ -71,7 +72,7 @@ async def do_openrouter_stream(url, body, token):
     }
 
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=get_proxy_connector()) as session:
             async with session.post(f"https://openrouter.ai/api{url}", headers=headers, json=body) as response:
                 await _process_status(response)
                 async for line in response.content:

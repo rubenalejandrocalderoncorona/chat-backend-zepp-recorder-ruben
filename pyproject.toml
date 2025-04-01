@@ -10,6 +10,8 @@ dependencies = [
     "fastapi>=0.115.8",
     "fastapi-limiter>=0.1.6",
     "uvicorn>=0.34.0",
+    "aiohttp-socks>=0.10.1",
+    "fastapi-cache2>=0.2.2",
 ]
 name = "ZeppOS-AiChat-Backend"
 version = "0.1.0"
