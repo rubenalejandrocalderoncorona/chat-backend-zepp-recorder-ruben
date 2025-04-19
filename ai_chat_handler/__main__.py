@@ -86,6 +86,10 @@ async def handle_request(context_id, token):
     if finish_reason is None and last_chunk['delta']['content'] == '':
         finish_reason = 'stop'
 
+    # Write stats
+    statistics.reach_goal("ai_chat", "requests_handled",
+                          upstream_token=token[-6:])
+
     # Task complete, push all to log
     return {
         "role": role,
@@ -142,8 +146,6 @@ async def handler(name: str):
         # Statistics
         if is_failed:
             statistics.reach_goal("ai_chat", "error")
-        else:
-            statistics.reach_goal("ai_chat", "requests_handled")
 
 
 async def main():

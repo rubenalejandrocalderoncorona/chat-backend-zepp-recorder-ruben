@@ -33,7 +33,7 @@ services:
       - ./data/redis:/data
 
   zepp_voice:
-    image: registry.vpn/zepp-voice-backend:latest
+    image: registry.vpn/zepp-voice-backend:0.1-20250401
     environment:
       - WHISPER_MODEL=base
     volumes:
