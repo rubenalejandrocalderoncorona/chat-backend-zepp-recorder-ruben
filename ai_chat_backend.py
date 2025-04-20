@@ -1,7 +1,6 @@
 import json
 import uuid
 from contextlib import asynccontextmanager
-from crypt import methods
 from typing import Annotated
 
 import aiohttp
@@ -101,12 +100,16 @@ async def health_check():
     summary="Application init request",
     tags=["metadata"]
 )
-async def api_status(device: Annotated[str, Header()]):
+async def api_init(
+        device: Annotated[str, Header()],
+        x_ai_model: Annotated[str, Header()] = '',
+):
     device_name, device_id = device.split(";", 2)
     result = {
         "result": True,
         "news": CLIENT_NEWS,
         "config": {
+            "needChangeModel": x_ai_model not in allowed_models,
             **CLIENT_CONFIG
         }
     }
