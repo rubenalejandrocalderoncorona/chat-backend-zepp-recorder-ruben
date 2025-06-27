@@ -5,7 +5,7 @@
 groups = ["default", "dev"]
 strategy = ["inherit_metadata"]
 lock_version = "4.5.0"
-content_hash = "sha256:54d6cf2a97e4724ba25aba42913d74454d23988c831a488064c0a888168bf02f"
+content_hash = "sha256:359acee66d643a42fe5f8f2f6c97300f50a3c2ac73cb357db7c84fa269162496"
 
 [[metadata.targets]]
 requires_python = ">=3.12,<3.13"
@@ -452,7 +452,7 @@ files = [
 
 [[package]]
 name = "mmk-internals"
-version = "0.3.1"
+version = "0.2.1"
 requires_python = "<4.0,>=3.12"
 summary = ""
 groups = ["default"]
@@ -460,8 +460,8 @@ dependencies = [
     "redis<6.0.0,>=5.0.8",
 ]
 files = [
-    {file = "mmk_internals-0.3.1-py3-none-any.whl", hash = "sha256:99e7f8b4a4d6fbb5ee0bc20f525a2e7cfc8620a3937b56c224338ffe7eeb7425"},
-    {file = "mmk_internals-0.3.1.tar.gz", hash = "sha256:42587603f388bf0a4c66185051dc42c838dfbfceb49473ace533477900e9b38c"},
+    {file = "mmk_internals-0.2.1-py3-none-any.whl", hash = "sha256:ae6cc3244a904892fc5fb8d02252172fbad423b741a85107570d298021aa1c2e"},
+    {file = "mmk_internals-0.2.1.tar.gz", hash = "sha256:9fc6d797f6dc48efaaa122957fe5ea4a6ee7c12f16653e5755f4fbe2788bfd72"},
 ]
 
 [[package]]

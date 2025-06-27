@@ -6,7 +6,7 @@ requires-python = "<3.13,>=3.12"
 dependencies = [
     "redis==5.2.1",
     "aiohttp==3.11.11",
-    "mmk-internals<1.0.0,>=0.2.1",
+    "mmk-internals==0.2.1",
     "fastapi>=0.115.8",
     "fastapi-limiter>=0.1.6",
     "uvicorn>=0.34.0",
