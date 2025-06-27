@@ -21,7 +21,7 @@ distribution = false
 
 [[tool.pdm.source]]
 name = "mmk"
-url = "http://repo.near.srv/py/"
+url = "http://repo.srv/py/"
 verify_ssl = false
 
 [[tool.pdm.source]]

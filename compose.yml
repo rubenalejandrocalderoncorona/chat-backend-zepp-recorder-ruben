@@ -1,6 +1,6 @@
 services:
   app:
-    image: registry.vpn/ai-chat-backend
+    image: repo.srv/aichat
     build: .
     ports:
       - 8000:80
@@ -13,7 +13,7 @@ services:
       - ./data:/app/data
 
   handler:
-    image: registry.vpn/ai-chat-backend
+    image: repo.srv/aichat
     build: .
     entrypoint: python -m ai_chat_handler
     ports:

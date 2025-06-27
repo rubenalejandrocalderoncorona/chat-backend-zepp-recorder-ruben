@@ -1,7 +1,7 @@
 set unstable
 set windows-shell := ["powershell.exe", "-c"]
 
-IMAGE_NAME := "registry.vpn/ai-chat-backend"
+IMAGE_NAME := "repo.srv/aichat"
 VERSION := "0.1-" + shell("date '+%Y%m%d'")
 
 docker := if which("docker") != "" {
