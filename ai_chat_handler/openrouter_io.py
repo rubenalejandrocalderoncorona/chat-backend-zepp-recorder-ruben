@@ -1,14 +1,22 @@
 import asyncio
+import os
 
 import aiohttp
+from aiohttp_socks import ProxyConnector
 from mmk_internals import statistics
 from mmk_internals.log_tools import create_logger
 
 from ai_chat_handler.exceptions import TokenExpired, AskRestartException, OpenAiException
 from utils import rdb
-from utils.asyncio import get_proxy_connector
 
 log = create_logger("openrouter_io")
+proxy_addr = os.environ.get("SOCKS5_PROXY", "")
+
+
+def get_proxy_connector():
+    if proxy_addr == "":
+        return None
+    return ProxyConnector.from_url(proxy_addr)
 
 
 async def handle_openrouter_error(message):

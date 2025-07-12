@@ -13,9 +13,9 @@ rdb = Redis(host=_redis_host,
             decode_responses=True)
 
 DEFAULT_LIMITS = {
-    "total": 50,
-    "text": 50,
-    "voice": 10,
+    "total": 15,
+    "text": 15,
+    "voice": 15,
 }
 
 
