@@ -2,9 +2,9 @@ import asyncio
 
 import aiohttp
 from aiohttp_socks import ProxyConnector
-from mmk_internals.asyncio import reach_goal
 from mmk_internals.utils import create_logger
 
+from ai_chat.metrics import c_error
 from ai_chat_handler.exceptions import TokenExpired, AskRestartException, OpenAiException
 from utils import rdb
 
@@ -16,27 +16,26 @@ with open('data/list_proxies.txt', 'r') as f:
 
 def get_proxy_connector(tindex: int):
     proxy_addr = proxies[tindex % len(proxies)]
-    if proxy_addr == "":
+    if proxy_addr is None:
         return None
     return ProxyConnector.from_url(proxy_addr)
 
 
 async def handle_openrouter_error(message):
     if "free-models-per-day" in message:
-        raise TokenExpired(6 * 3600)
+        raise TokenExpired(3600)
 
 
 async def _process_status(response):
     if response.status == 429:
-        await asyncio.sleep(5)
-        raise TokenExpired(60)
+        raise TokenExpired(30)
     elif response.status == 402:
         raise OpenAiException("Request can't be processed: AI model is paid")
     elif response.status == 404:
         raise OpenAiException("This model temporary unavailable")
     elif response.status == 502:
         log.info("OpenRouter ran into 502 error, sleep for a few seconds...")
-        await asyncio.sleep(5)
+        await asyncio.sleep(2)
         raise AskRestartException
     elif response.status != 200:
         raise OpenAiException(f"Unknown status code {response.status}, data {await response.json()}")
@@ -89,6 +88,6 @@ async def do_openrouter_stream(url, body, token, tindex):
                     yield line
     except (aiohttp.ClientError, ConnectionResetError) as e:
         log.info(f"OpenRouter Connection failed error={e}. Retry in 5s...")
-        await reach_goal("ai_chat", "error")
+        c_error.inc()
         await asyncio.sleep(5)
         raise AskRestartException

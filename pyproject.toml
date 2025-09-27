@@ -13,6 +13,7 @@ dependencies = [
     "aiohttp-socks>=0.10.1",
     "fastapi-cache2>=0.2.2",
     "python-socks[asyncio]>=2.7.1",
+    "prometheus-client>=0.23.1",
 ]
 name = "ZeppOS-AiChat-Backend"
 version = "0.1.0"

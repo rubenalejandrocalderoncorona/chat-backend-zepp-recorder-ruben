@@ -1,4 +1,4 @@
-FROM python:3.12-slim AS python-base
+FROM python:3.13-slim AS python-base
 
 ENV PYTHONUNBUFFERED=1 \
     PDM_CHECK_UPDATE=false \

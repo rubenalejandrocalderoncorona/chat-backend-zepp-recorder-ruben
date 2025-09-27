@@ -2,9 +2,9 @@ import asyncio
 import json
 
 import redis.exceptions
-from mmk_internals.asyncio import reach_goal
 from mmk_internals.utils import create_logger
 
+from ai_chat.metrics import c_rq_handled, c_error
 from ai_chat_handler.exceptions import OpenAiException
 from ai_chat_handler.openrouter_io import with_token, handle_openrouter_error, do_openrouter_stream
 from utils import rdb
@@ -87,7 +87,7 @@ async def handle_request(context_id, token, tindex):
         finish_reason = 'stop'
 
     # Write stats
-    await reach_goal("ai_chat", "requests_handled", upstream_token=token[-6:])
+    c_rq_handled.inc()
 
     # Task complete, push all to log
     return {
@@ -105,7 +105,7 @@ async def handler(name: str):
             _, context_id = await rdb.blpop("aichat:queue")
         except redis.exceptions.ConnectionError:
             _crash_log.info(f"{name}: Can't connect to redis, sleep for 5s and retry...")
-            await reach_goal("ai_chat", "error")
+            c_error.inc()
             await asyncio.sleep(5)
             continue
 
@@ -144,12 +144,16 @@ async def handler(name: str):
 
         # Statistics
         if is_failed:
-            await reach_goal("ai_chat", "error")
+            c_error.inc()
 
 
 async def main():
     handlers = [asyncio.create_task(handler(f"handler{i}")) for i in range(COUNT_THREADS)]
-    await asyncio.gather(*handlers)
+
+    try:
+        await asyncio.gather(*handlers)
+    except asyncio.CancelledError:
+        pass
 
 
 if __name__ == "__main__":

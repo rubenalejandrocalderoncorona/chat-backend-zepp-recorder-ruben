@@ -1,3 +1,4 @@
+import asyncio
 import json
 import uuid
 from contextlib import asynccontextmanager
@@ -11,21 +12,24 @@ from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.decorator import cache
 from fastapi_limiter import FastAPILimiter
 from fastapi_limiter.depends import RateLimiter
-from mmk_internals.asyncio import reach_goal
-from mmk_internals.utils import create_logger
-from mmk_internals.utils import zepp_detect_os, cloudflare_get_country
+from mmk_internals.fastapi import get_fastapi_args
+from mmk_internals.utils import create_logger, get_env
+from mmk_internals.utils import zepp_detect_os
+from prometheus_client import make_asgi_app
 from starlette.responses import JSONResponse, HTMLResponse
 
 from ai_chat.account import DeviceAccount
 from ai_chat.constants import QUEUE_FAILURE_SIZE
+from ai_chat.metrics import c_new_users, c_app_launch, c_voice_recognized, c_rq_accepted
 from ai_chat.server_config import CLIENT_NEWS, CLIENT_CONFIG, VOICE_INPUT_COMPATIBILITY
 from ai_chat.tools import is_overloaded, write_new_user_message, get_server_message
 from ai_chat.voice_recognition import zepp_recognize_voice, zepp_voice_endpoint
+from ai_chat_handler import main as handler_process
 from utils import rdb
 from utils import secrets
-from utils.base import FASTAPI_APP_ARGS
 from utils.time_based_auth import verify_token
 
+private_prefix = get_env("PRIVATE_PREFIX", "", "Define to find /metrics")
 allowed_models = list(secrets["openrouter"]["models"].keys())
 available_models = [
     {"code": code, "label": label} for code, label in dict(secrets["openrouter"]["models"]).items()
@@ -34,14 +38,17 @@ available_models = [
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    handler_task = asyncio.create_task(handler_process())
     await FastAPILimiter.init(rdb)
     FastAPICache.init(InMemoryBackend())
     yield
+    handler_task.cancel()
 
 
-app = FastAPI(lifespan=lifespan, **FASTAPI_APP_ARGS)
+app = FastAPI(lifespan=lifespan, **get_fastapi_args())
 log = create_logger("api")
 
+app.mount(f"{private_prefix}/metrics", make_asgi_app())
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):
@@ -116,10 +123,10 @@ async def api_init(
 
     if device_id == "0":
         # Generate new UUID
-        await reach_goal("ai_chat", "new_user", device_name=device_name)
+        c_new_users.inc()
         result["config"]["device_id"] = str(uuid.uuid4())
 
-    await reach_goal("ai_chat", "app_launched", device_name=device_name)
+    c_app_launch.inc()
     return result
 
 
@@ -251,9 +258,7 @@ async def send_message(
     elif "audio/ogg" in content_type:
         message = await zepp_recognize_voice(payload)
         message_type = "voice"
-        await reach_goal("ai_chat",
-                         "voice_recognize",
-                         device_name=device_name)
+        c_voice_recognized.labels("device_name", device_name).inc()
     else:
         raise HTTPException(status_code=400, detail="Unknown payload type")
 
@@ -265,11 +270,10 @@ async def send_message(
     # Process
     await write_new_user_message(context_id, message, x_ai_model)
     account_usage = account.increase_message_send(message_type)
-    await reach_goal("ai_chat", "usage",
-                     app_version=20,
-                     platform=zepp_detect_os(user_agent),
-                     country=cloudflare_get_country(dict(request.headers)),
-                     device_name=device_name)
+    c_rq_accepted.labels(
+        device_name=device_name,
+        platform=zepp_detect_os(user_agent)
+    ).inc()
 
     return {
         "result": True,
