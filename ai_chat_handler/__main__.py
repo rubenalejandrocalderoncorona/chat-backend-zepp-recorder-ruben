@@ -2,13 +2,13 @@ import asyncio
 import json
 
 import redis.exceptions
-from mmk_internals import statistics
-from mmk_internals.log_tools import create_logger
+from mmk_internals.asyncio import reach_goal
+from mmk_internals.utils import create_logger
 
 from ai_chat_handler.exceptions import OpenAiException
 from ai_chat_handler.openrouter_io import with_token, handle_openrouter_error, do_openrouter_stream
-from utils import secrets
 from utils import rdb
+from utils import secrets
 
 MAX_TOKEN_PER_MESSAGE = 1200
 PARTIAL_LENGTH = 50
@@ -18,7 +18,7 @@ _crash_log = create_logger("ai_chat_handler")
 
 
 @with_token(secrets["openrouter"]["accounts"])
-async def handle_request(context_id, token):
+async def handle_request(context_id, token, tindex):
     root = f"aichat:{context_id}"
 
     # Build previous messages stack
@@ -46,7 +46,7 @@ async def handle_request(context_id, token):
     role = "assistant"
     last_send_len = 0
     last_chunk = {}
-    async for line in do_openrouter_stream("/v1/chat/completions", request_data, token):
+    async for line in do_openrouter_stream("/v1/chat/completions", request_data, token, tindex):
         if not line.startswith(b"data: "):
             continue
         if b"[DONE]" in line:
@@ -87,8 +87,7 @@ async def handle_request(context_id, token):
         finish_reason = 'stop'
 
     # Write stats
-    statistics.reach_goal("ai_chat", "requests_handled",
-                          upstream_token=token[-6:])
+    await reach_goal("ai_chat", "requests_handled", upstream_token=token[-6:])
 
     # Task complete, push all to log
     return {
@@ -106,7 +105,7 @@ async def handler(name: str):
             _, context_id = await rdb.blpop("aichat:queue")
         except redis.exceptions.ConnectionError:
             _crash_log.info(f"{name}: Can't connect to redis, sleep for 5s and retry...")
-            statistics.reach_goal("ai_chat", "error")
+            await reach_goal("ai_chat", "error")
             await asyncio.sleep(5)
             continue
 
@@ -145,7 +144,7 @@ async def handler(name: str):
 
         # Statistics
         if is_failed:
-            statistics.reach_goal("ai_chat", "error")
+            await reach_goal("ai_chat", "error")
 
 
 async def main():

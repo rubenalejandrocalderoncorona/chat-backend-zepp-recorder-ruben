@@ -2,11 +2,11 @@
 authors = [
     {name = "MelianMiko", email = "support@mmk.pw"},
 ]
-requires-python = "<3.13,>=3.12"
+requires-python = "<3.14,>=3.12"
 dependencies = [
     "redis==5.2.1",
     "aiohttp==3.11.11",
-    "mmk-internals==0.2.1",
+    "mmk-internals==0.4.1",
     "fastapi>=0.115.8",
     "fastapi-limiter>=0.1.6",
     "uvicorn>=0.34.0",
@@ -21,8 +21,8 @@ version = "0.1.0"
 distribution = false
 
 [[tool.pdm.source]]
-name = "mmk"
-url = "http://repo.srv/py/"
+name = "mmk-core"
+url = "https://git.near.srv/api/packages/core/pypi/simple/"
 verify_ssl = false
 
 [[tool.pdm.source]]

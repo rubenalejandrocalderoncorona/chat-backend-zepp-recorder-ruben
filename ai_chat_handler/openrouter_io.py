@@ -1,19 +1,21 @@
 import asyncio
-import os
 
 import aiohttp
 from aiohttp_socks import ProxyConnector
-from mmk_internals import statistics
-from mmk_internals.log_tools import create_logger
+from mmk_internals.asyncio import reach_goal
+from mmk_internals.utils import create_logger
 
 from ai_chat_handler.exceptions import TokenExpired, AskRestartException, OpenAiException
 from utils import rdb
 
 log = create_logger("openrouter_io")
-proxy_addr = os.environ.get("SOCKS5_PROXY", "")
+
+with open('data/list_proxies.txt', 'r') as f:
+    proxies = [None if x == 'null' else x for x in f.read().split('\n')]
 
 
-def get_proxy_connector():
+def get_proxy_connector(tindex: int):
+    proxy_addr = proxies[tindex % len(proxies)]
     if proxy_addr == "":
         return None
     return ProxyConnector.from_url(proxy_addr)
@@ -58,7 +60,7 @@ def with_token(library):
                     continue
 
                 try:
-                    return await _func(*args, **kwargs, token=token)
+                    return await _func(*args, **kwargs, token=token, tindex=index)
                 except TokenExpired as e:
                     await rdb.set(f"aichat:rate_limit_reached:{token}", 1)
                     await rdb.expire(f"aichat:rate_limit_reached:{token}", e.delay)
@@ -72,7 +74,7 @@ def with_token(library):
     return decorator
 
 
-async def do_openrouter_stream(url, body, token):
+async def do_openrouter_stream(url, body, token, tindex):
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
@@ -80,13 +82,13 @@ async def do_openrouter_stream(url, body, token):
     }
 
     try:
-        async with aiohttp.ClientSession(connector=get_proxy_connector()) as session:
+        async with aiohttp.ClientSession(connector=get_proxy_connector(tindex)) as session:
             async with session.post(f"https://openrouter.ai/api{url}", headers=headers, json=body) as response:
                 await _process_status(response)
                 async for line in response.content:
                     yield line
     except (aiohttp.ClientError, ConnectionResetError) as e:
         log.info(f"OpenRouter Connection failed error={e}. Retry in 5s...")
-        statistics.reach_goal("ai_chat", "error")
+        await reach_goal("ai_chat", "error")
         await asyncio.sleep(5)
         raise AskRestartException

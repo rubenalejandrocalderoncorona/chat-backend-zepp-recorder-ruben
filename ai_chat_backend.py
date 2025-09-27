@@ -11,9 +11,9 @@ from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.decorator import cache
 from fastapi_limiter import FastAPILimiter
 from fastapi_limiter.depends import RateLimiter
-from mmk_internals.asyncio.statistics import reach_goal
-from mmk_internals.log_tools import create_logger
-from mmk_internals.request_tools import zepp_detect_os, cloudflare_get_country
+from mmk_internals.asyncio import reach_goal
+from mmk_internals.utils import create_logger
+from mmk_internals.utils import zepp_detect_os, cloudflare_get_country
 from starlette.responses import JSONResponse, HTMLResponse
 
 from ai_chat.account import DeviceAccount

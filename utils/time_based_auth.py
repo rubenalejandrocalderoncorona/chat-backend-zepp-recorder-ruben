@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import HTTPException, Header
-from mmk_internals.time_based_auth import tba_crc32_token
+from mmk_internals.utils import tba_crc32_token
 
 from utils.base import secrets
 
