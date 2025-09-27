@@ -2,7 +2,7 @@ name: Build and install Docker container
 on:
   push:
     branches:
-      - master
+      - main
 
 jobs:
   release:
